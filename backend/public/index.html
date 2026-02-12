@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decision Tree Builder - Flowchart Mode</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --lavender: #B8A4D4;
+            --lavender-dark: #9B7EC4;
+            --lavender-light: #D4C4E8;
+            --beige: #E8D5B7;
+            --beige-dark: #D4BC96;
+            --beige-light: #F5E8D3;
+            --bg-dark: #2A1F3D;
+            --bg-medium: #3D2F52;
+            --text-light: #F5F0E8;
+            --text-dark: #2A1F3D;
+            --accent: #E8B4D4;
+            --shadow: rgba(42, 31, 61, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-medium) 100%);
+            color: var(--text-light);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: rgba(42, 31, 61, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 3px solid var(--lavender);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            z-index: 1000;
+            box-shadow: 0 4px 20px var(--shadow);
+        }
+
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--lavender), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .input-field {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid var(--lavender-light);
+            color: var(--text-light);
+            padding: 12px 18px;
+            border-radius: 30px;
+            font-size: 14px;
+            width: 220px;
+            transition: all 0.3s;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--lavender);
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 0 4px rgba(184, 164, 212, 0.2);
+        }
+
+        .input-field::placeholder {
+            color: rgba(245, 240, 232, 0.5);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--lavender), var(--lavender-dark));
+            color: var(--text-dark);
+            border: none;
+            padding: 12px 28px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(184, 164, 212, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(184, 164, 212, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--beige), var(--beige-dark));
+        }
+
+        /* Canvas Container */
+        .canvas-container {
+            position: fixed;
+            top: 80px;
+            left: 0;
+            right: 0;
+            bottom: 70px;
+            overflow: hidden;
+            cursor: grab;
+        }
+
+        .canvas-container.grabbing {
+            cursor: grabbing;
+        }
+
+        .canvas {
+            position: relative;
+            width: 10000px;
+            height: 10000px;
+            transform-origin: 0 0;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Node Box Styles */
+        .node-box {
+            position: absolute;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px var(--shadow);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            min-width: 400px;
+            max-width: 600px;
+        }
+
+        .node-box.page {
+            background: linear-gradient(135deg, var(--lavender-light), var(--lavender));
+            border: 4px solid var(--lavender-dark);
+        }
+
+        .node-box.button {
+            background: linear-gradient(135deg, var(--beige-light), var(--beige));
+            border: 4px solid var(--beige-dark);
+        }
+
+        .node-box.focused {
+            transform: scale(1);
+            filter: blur(0) brightness(1);
+            z-index: 100;
+        }
+
+        .node-box.nearby {
+            transform: scale(0.7);
+            filter: blur(1px) brightness(0.9);
+            opacity: 0.8;
+            z-index: 50;
+        }
+
+        .node-box.distant {
+            transform: scale(0.3);
+            filter: blur(3px) brightness(0.7);
+            opacity: 0.4;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .node-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(42, 31, 61, 0.2);
+        }
+
+        .node-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .node-ranking {
+            font-family: monospace;
+            font-size: 14px;
+            color: var(--text-dark);
+            opacity: 0.7;
+            background: rgba(255, 255, 255, 0.3);
+            padding: 6px 12px;
+            border-radius: 15px;
+        }
+
+        .node-content {
+            margin-bottom: 25px;
+        }
+
+        .label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-dark);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+            opacity: 0.8;
+        }
+
+        .description-textarea {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.5);
+            border: 2px solid rgba(42, 31, 61, 0.2);
+            color: var(--text-dark);
+            padding: 15px;
+            border-radius: 15px;
+            font-size: 15px;
+            font-family: 'Poppins', sans-serif;
+            resize: vertical;
+            min-height: 100px;
+            transition: all 0.3s;
+        }
+
+        .description-textarea:focus {
+            outline: none;
+            border-color: var(--text-dark);
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Code Section */
+        .code-toggle {
+            background: rgba(42, 31, 61, 0.8);
+            color: var(--text-light);
+            border: 2px solid var(--text-dark);
+            padding: 12px 20px;
+            border-radius: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .code-toggle:hover {
+            background: var(--text-dark);
+        }
+
+        .code-editor {
+            display: none;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .code-editor.active {
+            display: block;
+        }
+
+        .file-upload-area {
+            border: 2px dashed var(--text-dark);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 15px;
+        }
+
+        .file-upload-area:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-style: solid;
+        }
+
+        .code-textarea {
+            width: 100%;
+            background: rgba(42, 31, 61, 0.9);
+            color: var(--text-light);
+            border: 2px solid var(--text-dark);
+            padding: 15px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            resize: vertical;
+            min-height: 200px;
+        }
+
+        /* Rotatable Dial */
+        .dial-container {
+            margin-top: 30px;
+            padding-top: 25px;
+            border-top: 2px solid rgba(42, 31, 61, 0.2);
+        }
+
+        .dial {
+            position: relative;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1000px;
+            overflow: hidden;
+        }
+
+        .dial-track {
+            display: flex;
+            gap: 20px;
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .dial-item {
+            min-width: 200px;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.5);
+            border: 2px solid rgba(42, 31, 61, 0.3);
+        }
+
+        .dial-item.active {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: var(--text-dark);
+            transform: scale(1.1);
+            box-shadow: 0 8px 25px rgba(42, 31, 61, 0.3);
+        }
+
+        .dial-item.blur {
+            filter: blur(2px);
+            opacity: 0.6;
+            transform: scale(0.9);
+        }
+
+        .dial-item-label {
+            font-weight: 600;
+            font-size: 16px;
+            color: var(--text-dark);
+            margin-bottom: 8px;
+        }
+
+        .dial-item-desc {
+            font-size: 12px;
+            color: var(--text-dark);
+            opacity: 0.7;
+        }
+
+        .dial-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .dial-btn {
+            background: rgba(42, 31, 61, 0.8);
+            color: var(--text-light);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dial-btn:hover {
+            background: var(--text-dark);
+            transform: scale(1.1);
+        }
+
+        .add-item-btn {
+            background: var(--accent);
+            color: var(--text-dark);
+            padding: 12px 24px;
+            border-radius: 25px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 15px;
+            transition: all 0.3s;
+        }
+
+        .add-item-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(232, 180, 212, 0.4);
+        }
+
+        /* Connection Lines */
+        .connection-line {
+            position: absolute;
+            stroke: var(--lavender);
+            stroke-width: 3;
+            stroke-dasharray: 8, 4;
+            fill: none;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        /* Zoom Controls */
+        .zoom-controls {
+            position: fixed;
+            bottom: 90px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 999;
+        }
+
+        .zoom-btn {
+            background: rgba(42, 31, 61, 0.9);
+            color: var(--text-light);
+            border: 2px solid var(--lavender);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 24px;
+            font-weight: 700;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px var(--shadow);
+        }
+
+        .zoom-btn:hover {
+            background: var(--lavender);
+            color: var(--text-dark);
+            transform: scale(1.1);
+        }
+
+        /* Status Bar */
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 70px;
+            background: rgba(42, 31, 61, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 2px solid var(--lavender);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px;
+            z-index: 1000;
+        }
+
+        .status-text {
+            font-size: 14px;
+            color: var(--lavender-light);
+        }
+
+        .save-indicator {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(42, 31, 61, 0.9);
+            backdrop-filter: blur(10px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, var(--lavender-light), var(--beige-light));
+            padding: 40px;
+            border-radius: 25px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px var(--shadow);
+        }
+
+        .modal-header {
+            font-family: 'Playfair Display', serif;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 25px;
+        }
+
+        .modal-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.7);
+            border: 2px solid var(--text-dark);
+            color: var(--text-dark);
+            padding: 15px;
+            border-radius: 15px;
+            font-size: 15px;
+            margin-bottom: 15px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .modal-btn.save {
+            background: var(--lavender-dark);
+            color: var(--text-light);
+        }
+
+        .modal-btn.delete {
+            background: #D44B4B;
+            color: white;
+        }
+
+        .modal-btn.cancel {
+            background: rgba(42, 31, 61, 0.3);
+            color: var(--text-dark);
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(245, 240, 232, 0.3);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">TreeFlow</div>
+        <div class="controls">
+            <input type="text" class="input-field" id="githubToken" placeholder="GitHub Token">
+            <input type="text" class="input-field" id="repoName" placeholder="owner/repo-name">
+            <button class="btn" onclick="saveToGitHub()">💾 Save to GitHub</button>
+            <button class="btn btn-secondary" onclick="loadFromGitHub()">📥 Load</button>
+        </div>
+    </div>
+
+    <div class="canvas-container" id="canvasContainer">
+        <svg id="connectionSVG" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;">
+        </svg>
+        <div class="canvas" id="canvas"></div>
+    </div>
+
+    <div class="zoom-controls">
+        <button class="zoom-btn" onclick="zoomIn()">+</button>
+        <button class="zoom-btn" onclick="zoomOut()">−</button>
+        <button class="zoom-btn" onclick="fitToScreen()" style="font-size: 20px;">⊕</button>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-text">Connected to MongoDB • Auto-sync enabled</div>
+        <div class="save-indicator">
+            <span id="saveStatus">Ready</span>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header" id="modalTitle">Edit Item</div>
+            <input type="text" class="modal-input" id="modalLabel" placeholder="Label">
+            <textarea class="modal-input" id="modalDescription" placeholder="Description" rows="4"></textarea>
+            <div class="modal-buttons">
+                <button class="modal-btn save" onclick="saveModalEdit()">Save</button>
+                <button class="modal-btn delete" onclick="deleteModalItem()">Delete</button>
+                <button class="modal-btn cancel" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Configuration
+        const API_URL = window.location.origin + '/api/tree';
+        
+        // State
+        let treeData = {};
+        let currentFocusedRanking = '(1)';
+        let canvasScale = 1;
+        let canvasTranslate = { x: 0, y: 0 };
+        let isPanning = false;
+        let panStart = { x: 0, y: 0 };
+        let currentEditItem = null;
+        let dialPositions = {};
+
+        // Initialize
+        async function init() {
+            await loadTreeFromBackend();
+            
+            // Create root node if doesn't exist
+            if (!treeData['(1)']) {
+                await createNode('(1)', 'PAGE', null);
+            }
+            
+            renderTree();
+            setupPanControls();
+        }
+
+        // API Calls
+        async function loadTreeFromBackend() {
+            try {
+                const response = await fetch(`${API_URL}/nodes`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    treeData = {};
+                    data.nodes.forEach(node => {
+                        treeData[node.ranking] = node;
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading tree:', error);
+            }
+        }
+
+        async function createNode(ranking, type, parentRanking) {
+            try {
+                const response = await fetch(`${API_URL}/nodes`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ranking,
+                        type,
+                        parentRanking,
+                        description: '',
+                        htmlCode: '',
+                        files: [],
+                        buttons: type === 'PAGE' ? [] : undefined,
+                        outcomes: type === 'BUTTON' ? [] : undefined,
+                        position: calculateNodePosition(ranking)
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    treeData[ranking] = data.node;
+                    showSaveStatus('Node created');
+                }
+            } catch (error) {
+                console.error('Error creating node:', error);
+            }
+        }
+
+        async function updateNode(ranking, updates) {
+            try {
+                const node = treeData[ranking];
+                const response = await fetch(`${API_URL}/nodes`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ...node,
+                        ...updates
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    treeData[ranking] = data.node;
+                    showSaveStatus('Saved');
+                }
+            } catch (error) {
+                console.error('Error updating node:', error);
+            }
+        }
+
+        async function deleteNode(ranking) {
+            try {
+                const response = await fetch(`${API_URL}/nodes/${encodeURIComponent(ranking)}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    // Remove from local data
+                    Object.keys(treeData).forEach(key => {
+                        if (key.startsWith(ranking.replace(/[()]/g, ''))) {
+                            delete treeData[key];
+                        }
+                    });
+                    
+                    showSaveStatus(`Deleted ${data.deletedCount} nodes`);
+                    renderTree();
+                }
+            } catch (error) {
+                console.error('Error deleting node:', error);
+            }
+        }
+
+        // Calculate node positions in flowchart
+        function calculateNodePosition(ranking) {
+            const parts = ranking.replace(/[()]/g, '').split(/--?/);
+            const depth = parts.length;
+            
+            // Start from center
+            const x = 5000;
+            const y = 1000 + (depth - 1) * 600;
+            
+            // Calculate horizontal offset based on path
+            let offset = 0;
+            for (let i = 0; i < parts.length; i++) {
+                offset += (parseInt(parts[i]) - 1) * (800 / (i + 1));
+            }
+            
+            return { x: x + offset - 400, y };
+        }
+
+        // Render tree
+        function renderTree() {
+            const canvas = document.getElementById('canvas');
+            canvas.innerHTML = '';
+            
+            // Render all nodes
+            Object.values(treeData).forEach(node => {
+                renderNode(node);
+            });
+            
+            // Draw connection lines
+            drawConnections();
+            
+            // Focus on current node
+            focusOnNode(currentFocusedRanking);
+        }
+
+        function renderNode(node) {
+            const canvas = document.getElementById('canvas');
+            const box = document.createElement('div');
+            box.className = `node-box ${node.type.toLowerCase()}`;
+            box.id = `node-${node.ranking}`;
+            box.style.left = `${node.position.x}px`;
+            box.style.top = `${node.position.y}px`;
+            
+            const isPage = node.type === 'PAGE';
+            
+            box.innerHTML = `
+                <div class="node-header">
+                    <div class="node-title">${isPage ? 'Page' : 'Decision'}</div>
+                    <div class="node-ranking">${node.ranking}</div>
+                </div>
+                
+                <div class="node-content">
+                    <div class="label">Description</div>
+                    <textarea class="description-textarea" 
+                              onchange="updateDescription('${node.ranking}', this.value)"
+                              ${node.ranking === currentFocusedRanking ? '' : 'readonly'}
+                              placeholder="${isPage ? 'Describe this page...' : 'Describe this decision point...'}">${node.description || ''}</textarea>
+                </div>
+                
+                ${isPage ? `
+                    <button class="code-toggle" onclick="toggleCode('${node.ranking}')">
+                        📝 Edit HTML & Files
+                    </button>
+                    <div class="code-editor" id="code-${node.ranking}">
+                        <div class="file-upload-area" onclick="document.getElementById('file-${node.ranking}').click()">
+                            📎 Click to upload files
+                        </div>
+                        <input type="file" id="file-${node.ranking}" style="display:none" multiple 
+                               onchange="handleFileUpload('${node.ranking}', this.files)">
+                        <div class="label" style="margin-top: 15px;">HTML Code</div>
+                        <textarea class="code-textarea" 
+                                  onchange="updateHTML('${node.ranking}', this.value)"
+                                  placeholder="<html>...</html>">${node.htmlCode || ''}</textarea>
+                    </div>
+                ` : ''}
+                
+                ${node.ranking === currentFocusedRanking ? renderDial(node) : ''}
+            `;
+            
+            // Make clickable if not focused
+            if (node.ranking !== currentFocusedRanking) {
+                box.onclick = () => focusOnNode(node.ranking);
+                box.style.cursor = 'pointer';
+            }
+            
+            canvas.appendChild(box);
+        }
+
+        function renderDial(node) {
+            const isPage = node.type === 'PAGE';
+            const items = isPage ? (node.buttons || []) : (node.outcomes || []);
+            const itemType = isPage ? 'Button' : 'Outcome';
+            
+            if (!dialPositions[node.ranking]) {
+                dialPositions[node.ranking] = 0;
+            }
+            
+            const currentPos = dialPositions[node.ranking];
+            
+            return `
+                <div class="dial-container">
+                    <div class="label">${itemType}s</div>
+                    <div class="dial">
+                        <div class="dial-track" style="transform: translateX(${-currentPos * 220}px)">
+                            ${items.map((item, index) => `
+                                <div class="dial-item ${index === currentPos ? 'active' : (Math.abs(index - currentPos) > 1 ? 'blur' : '')}"
+                                     onclick="event.stopPropagation(); rotateDialTo('${node.ranking}', ${index})">
+                                    <div class="dial-item-label">${item.label || `${itemType} ${index + 1}`}</div>
+                                    <div class="dial-item-desc">${item.description || 'Click to edit'}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="dial-controls">
+                        <button class="dial-btn" onclick="event.stopPropagation(); rotateDial('${node.ranking}', -1)">←</button>
+                        <button class="dial-btn" onclick="event.stopPropagation(); openEditModal('${node.ranking}', ${currentPos}, '${itemType}')">✏️</button>
+                        <button class="dial-btn" onclick="event.stopPropagation(); navigateToChild('${node.ranking}', ${currentPos})">→</button>
+                        <button class="dial-btn" onclick="event.stopPropagation(); rotateDial('${node.ranking}', 1)">→</button>
+                    </div>
+                    <button class="add-item-btn" onclick="event.stopPropagation(); addDialItem('${node.ranking}', '${itemType}')">
+                        ➕ Add ${itemType}
+                    </button>
+                </div>
+            `;
+        }
+
+        function rotateDial(ranking, direction) {
+            const node = treeData[ranking];
+            const items = node.type === 'PAGE' ? node.buttons : node.outcomes;
+            
+            if (!items || items.length === 0) return;
+            
+            const currentPos = dialPositions[ranking] || 0;
+            let newPos = currentPos + direction;
+            
+            if (newPos < 0) newPos = 0;
+            if (newPos >= items.length) newPos = items.length - 1;
+            
+            dialPositions[ranking] = newPos;
+            renderTree();
+        }
+
+        function rotateDialTo(ranking, index) {
+            dialPositions[ranking] = index;
+            renderTree();
+        }
+
+        async function addDialItem(ranking, itemType) {
+            const node = treeData[ranking];
+            const isPage = node.type === 'PAGE';
+            
+            // Create new child node
+            const itemIndex = isPage ? (node.buttons?.length || 0) + 1 : (node.outcomes?.length || 0) + 1;
+            const separator = isPage ? '-' : '--';
+            const childRanking = `${ranking.slice(0, -1)}${separator}${itemIndex})`;
+            const childType = isPage ? 'BUTTON' : 'PAGE';
+            
+            await createNode(childRanking, childType, ranking);
+            
+            // Add item to parent
+            const newItem = {
+                label: `${itemType} ${itemIndex}`,
+                description: '',
+                targetRanking: childRanking
+            };
+            
+            if (isPage) {
+                node.buttons = node.buttons || [];
+                node.buttons.push(newItem);
+            } else {
+                node.outcomes = node.outcomes || [];
+                node.outcomes.push(newItem);
+            }
+            
+            await updateNode(ranking, { [isPage ? 'buttons' : 'outcomes']: isPage ? node.buttons : node.outcomes });
+            renderTree();
+        }
+
+        function navigateToChild(ranking, index) {
+            const node = treeData[ranking];
+            const items = node.type === 'PAGE' ? node.buttons : node.outcomes;
+            
+            if (items && items[index] && items[index].targetRanking) {
+                focusOnNode(items[index].targetRanking);
+            }
+        }
+
+        // Modal functions
+        function openEditModal(ranking, index, itemType) {
+            const node = treeData[ranking];
+            const items = node.type === 'PAGE' ? node.buttons : node.outcomes;
+            const item = items[index];
+            
+            currentEditItem = { ranking, index, itemType, item };
+            
+            document.getElementById('modalTitle').textContent = `Edit ${itemType}`;
+            document.getElementById('modalLabel').value = item.label || '';
+            document.getElementById('modalDescription').value = item.description || '';
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('active');
+            currentEditItem = null;
+        }
+
+        async function saveModalEdit() {
+            if (!currentEditItem) return;
+            
+            const { ranking, index, itemType } = currentEditItem;
+            const node = treeData[ranking];
+            const isPage = node.type === 'PAGE';
+            const items = isPage ? node.buttons : node.outcomes;
+            
+            items[index].label = document.getElementById('modalLabel').value;
+            items[index].description = document.getElementById('modalDescription').value;
+            
+            await updateNode(ranking, { [isPage ? 'buttons' : 'outcomes']: items });
+            closeModal();
+            renderTree();
+        }
+
+        async function deleteModalItem() {
+            if (!currentEditItem) return;
+            
+            const { ranking, index } = currentEditItem;
+            const node = treeData[ranking];
+            const isPage = node.type === 'PAGE';
+            const items = isPage ? node.buttons : node.outcomes;
+            
+            const targetRanking = items[index].targetRanking;
+            
+            // Delete child node
+            if (targetRanking) {
+                await deleteNode(targetRanking);
+            }
+            
+            // Remove from parent
+            items.splice(index, 1);
+            await updateNode(ranking, { [isPage ? 'buttons' : 'outcomes']: items });
+            
+            closeModal();
+            renderTree();
+        }
+
+        // Update functions
+        async function updateDescription(ranking, value) {
+            await updateNode(ranking, { description: value });
+        }
+
+        async function updateHTML(ranking, value) {
+            await updateNode(ranking, { htmlCode: value });
+        }
+
+        function toggleCode(ranking) {
+            const editor = document.getElementById(`code-${ranking}`);
+            editor.classList.toggle('active');
+        }
+
+        async function handleFileUpload(ranking, files) {
+            const node = treeData[ranking];
+            node.files = node.files || [];
+            
+            for (let file of files) {
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    node.files.push({
+                        name: file.name,
+                        content: e.target.result,
+                        type: file.type
+                    });
+                    
+                    await updateNode(ranking, { files: node.files });
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Focus and navigation
+        function focusOnNode(ranking) {
+            currentFocusedRanking = ranking;
+            
+            // Update all node classes
+            Object.keys(treeData).forEach(r => {
+                const box = document.getElementById(`node-${r}`);
+                if (!box) return;
+                
+                box.classList.remove('focused', 'nearby', 'distant');
+                
+                if (r === ranking) {
+                    box.classList.add('focused');
+                } else {
+                    const distance = getNodeDistance(ranking, r);
+                    if (distance <= 1) {
+                        box.classList.add('nearby');
+                    } else {
+                        box.classList.add('distant');
+                    }
+                }
+            });
+            
+            // Center camera on focused node
+            const node = treeData[ranking];
+            if (node && node.position) {
+                centerCameraOnPosition(node.position.x + 300, node.position.y + 200);
+            }
+            
+            renderTree();
+        }
+
+        function getNodeDistance(ranking1, ranking2) {
+            // Calculate tree distance between two nodes
+            const parts1 = ranking1.replace(/[()]/g, '').split(/--?/);
+            const parts2 = ranking2.replace(/[()]/g, '').split(/--?/);
+            
+            let commonLength = 0;
+            for (let i = 0; i < Math.min(parts1.length, parts2.length); i++) {
+                if (parts1[i] === parts2[i]) {
+                    commonLength++;
+                } else {
+                    break;
+                }
+            }
+            
+            return (parts1.length - commonLength) + (parts2.length - commonLength);
+        }
+
+        // Draw connection lines
+        function drawConnections() {
+            const svg = document.getElementById('connectionSVG');
+            svg.innerHTML = '';
+            
+            Object.values(treeData).forEach(node => {
+                if (node.parentRanking && treeData[node.parentRanking]) {
+                    const parent = treeData[node.parentRanking];
+                    
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    const x1 = parent.position.x + 300;
+                    const y1 = parent.position.y + 200;
+                    const x2 = node.position.x + 300;
+                    const y2 = node.position.y;
+                    
+                    const d = `M ${x1} ${y1} C ${x1} ${(y1 + y2) / 2}, ${x2} ${(y1 + y2) / 2}, ${x2} ${y2}`;
+                    line.setAttribute('d', d);
+                    line.setAttribute('class', 'connection-line');
+                    
+                    svg.appendChild(line);
+                }
+            });
+        }
+
+        // Camera controls
+        function centerCameraOnPosition(x, y) {
+            const container = document.getElementById('canvasContainer');
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+            
+            canvasTranslate.x = containerWidth / 2 - x * canvasScale;
+            canvasTranslate.y = containerHeight / 2 - y * canvasScale;
+            
+            updateCanvasTransform();
+        }
+
+        function updateCanvasTransform() {
+            const canvas = document.getElementById('canvas');
+            canvas.style.transform = `translate(${canvasTranslate.x}px, ${canvasTranslate.y}px) scale(${canvasScale})`;
+        }
+
+        function zoomIn() {
+            canvasScale = Math.min(canvasScale * 1.2, 3);
+            updateCanvasTransform();
+        }
+
+        function zoomOut() {
+            canvasScale = Math.max(canvasScale / 1.2, 0.2);
+            updateCanvasTransform();
+        }
+
+        function fitToScreen() {
+            canvasScale = 1;
+            if (treeData[currentFocusedRanking]) {
+                const node = treeData[currentFocusedRanking];
+                centerCameraOnPosition(node.position.x + 300, node.position.y + 200);
+            }
+        }
+
+        // Pan controls
+        function setupPanControls() {
+            const container = document.getElementById('canvasContainer');
+            
+            container.addEventListener('mousedown', (e) => {
+                if (e.target === container || e.target.id === 'canvas' || e.target.tagName === 'svg') {
+                    isPanning = true;
+                    panStart = { x: e.clientX - canvasTranslate.x, y: e.clientY - canvasTranslate.y };
+                    container.classList.add('grabbing');
+                }
+            });
+            
+            container.addEventListener('mousemove', (e) => {
+                if (isPanning) {
+                    canvasTranslate.x = e.clientX - panStart.x;
+                    canvasTranslate.y = e.clientY - panStart.y;
+                    updateCanvasTransform();
+                }
+            });
+            
+            container.addEventListener('mouseup', () => {
+                isPanning = false;
+                container.classList.remove('grabbing');
+            });
+            
+            container.addEventListener('mouseleave', () => {
+                isPanning = false;
+                container.classList.remove('grabbing');
+            });
+            
+            // Wheel zoom
+            container.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const delta = e.deltaY > 0 ? 0.9 : 1.1;
+                canvasScale = Math.max(0.2, Math.min(3, canvasScale * delta));
+                updateCanvasTransform();
+            });
+        }
+
+        // GitHub integration
+        async function saveToGitHub() {
+            const token = document.getElementById('githubToken').value;
+            const repo = document.getElementById('repoName').value;
+            
+            if (!token || !repo) {
+                alert('Please enter GitHub token and repository name');
+                return;
+            }
+            
+            const [owner, repoName] = repo.split('/');
+            
+            showSaveStatus('Saving to GitHub...');
+            
+            try {
+                const response = await fetch(`${API_URL}/github/save`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token, owner, repo: repoName })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showSaveStatus('✓ Saved to GitHub');
+                } else {
+                    alert('Error: ' + data.error);
+                    showSaveStatus('Error');
+                }
+            } catch (error) {
+                console.error('GitHub save error:', error);
+                alert('Failed to save to GitHub');
+                showSaveStatus('Error');
+            }
+        }
+
+        async function loadFromGitHub() {
+            const token = document.getElementById('githubToken').value;
+            const repo = document.getElementById('repoName').value;
+            
+            if (!token || !repo) {
+                alert('Please enter GitHub token and repository name');
+                return;
+            }
+            
+            const [owner, repoName] = repo.split('/');
+            
+            showSaveStatus('Loading from GitHub...');
+            
+            try {
+                const response = await fetch(`${API_URL}/github/load`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token, owner, repo: repoName })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    await loadTreeFromBackend();
+                    renderTree();
+                    showSaveStatus('✓ Loaded from GitHub');
+                } else {
+                    alert('Error: ' + data.error);
+                    showSaveStatus('Error');
+                }
+            } catch (error) {
+                console.error('GitHub load error:', error);
+                alert('Failed to load from GitHub');
+                showSaveStatus('Error');
+            }
+        }
+
+        function showSaveStatus(message) {
+            document.getElementById('saveStatus').textContent = message;
+            setTimeout(() => {
+                if (message !== 'Ready') {
+                    document.getElementById('saveStatus').textContent = 'Ready';
+                }
+            }, 3000);
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
